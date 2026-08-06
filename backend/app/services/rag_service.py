@@ -26,6 +26,7 @@ from app.models.concept import Concept
 from app.models.knowledge import KnowledgeChunk, KnowledgeDocument
 from app.schemas.rag import RagExplanation, RagExplanationLLMResult, RagSource
 from app.services.embeddings import embed_text
+from app.services.language import ANSWER_LANGUAGE_NOTE, normalize, response_instruction
 from app.services.llm_client import LLMAllModelsFailedError, chat_completion_structured
 
 TOP_K = 3
@@ -36,6 +37,14 @@ RAG_SYSTEM_PROMPT = (
     "provided below. Cite excerpts inline as [1], [2], etc. Do not introduce facts that are "
     "not present in the excerpts. Keep it to 2-4 sentences."
 )
+
+
+def _rag_system_prompt(language: str) -> str:
+    """The knowledge base is English, and stays English -- retrieval quality is
+    what makes the explanation grounded, so it is not worth translating the
+    corpus. Only the prose we generate follows the learner's language, and the
+    excerpt citations shown underneath remain in their original English."""
+    return f"{RAG_SYSTEM_PROMPT} {ANSWER_LANGUAGE_NOTE} {response_instruction(language)}"
 
 
 def _keyword_fallback(db: Session, concept: Concept) -> RagExplanation | None:
@@ -57,7 +66,10 @@ def _keyword_fallback(db: Session, concept: Concept) -> RagExplanation | None:
     )
 
 
-def explain_why(db: Session, concept: Concept, question: str, user_wrong_answer: str) -> RagExplanation | None:
+def explain_why(
+    db: Session, concept: Concept, question: str, user_wrong_answer: str, language: str = "en"
+) -> RagExplanation | None:
+    language = normalize(language)
     query_text = f"{concept.title}: {question}\nLearner's incorrect answer: {user_wrong_answer}"
 
     try:
@@ -90,7 +102,7 @@ def explain_why(db: Session, concept: Concept, question: str, user_wrong_answer:
     )
 
     try:
-        parsed, _model_used = chat_completion_structured(RAG_SYSTEM_PROMPT, user_prompt, RagExplanationLLMResult)
+        parsed, _model_used = chat_completion_structured(_rag_system_prompt(language), user_prompt, RagExplanationLLMResult)
         text = parsed.text
     except LLMAllModelsFailedError:
         # generation failed, but retrieval succeeded -- surface the raw top chunk

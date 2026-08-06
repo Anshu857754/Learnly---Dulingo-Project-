@@ -25,6 +25,16 @@ class FreeTextPayload(BaseModel):
 class LessonGenerateRequest(BaseModel):
     question_type: Literal["mcq", "free_text", "auto"] = "auto"
     difficulty: int | None = Field(default=None, ge=1, le=5)
+    language: Literal["en", "hinglish"] = "en"
+    exclude_lesson_ids: list[int] = Field(
+        default_factory=list,
+        description=(
+            "Lessons the learner has already seen in the current session. The cache is keyed by "
+            "(concept, difficulty, question_type), all of which stay constant across a 5-question "
+            "lesson, so without this the same cached row comes back twice and the learner sees a "
+            "question they just answered."
+        ),
+    )
 
 
 class LessonPublic(BaseModel):

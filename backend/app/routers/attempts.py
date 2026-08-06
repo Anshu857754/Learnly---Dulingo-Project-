@@ -45,7 +45,7 @@ def submit_attempt(
         is_correct, score = grading_service.grade_mcq(lesson, payload.answer)
         correct_index = lesson.question_payload["correct_index"]
     else:
-        grading_result, _model_used = grading_service.grade_free_text(lesson, payload.answer)
+        grading_result, _model_used = grading_service.grade_free_text(lesson, payload.answer, payload.language)
         score = grading_result.score
         ai_feedback = grading_result.feedback
 
@@ -82,7 +82,7 @@ def submit_attempt(
     explanation = None
     if is_wrong:
         question_text = lesson.question_payload.get("question", "")
-        explanation = rag_service.explain_why(db, concept, question_text, payload.answer)
+        explanation = rag_service.explain_why(db, concept, question_text, payload.answer, payload.language)
 
     db.commit()
     db.refresh(mastery)

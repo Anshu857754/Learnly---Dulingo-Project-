@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.attempt import Attempt
 from app.models.concept import Concept, ConceptPrerequisite
 from app.models.mastery import MasteryStatus, UserConceptMastery
 from app.models.unit import Unit
@@ -25,6 +26,15 @@ LEARNING_MASTERY_THRESHOLD = 0.6
 MASTERED_MASTERY_THRESHOLD = 0.85
 MASTERED_MIN_REPETITIONS = 4
 MASTERED_MIN_INTERVAL_DAYS = 21
+
+# Progression gate. Reaching MASTERED takes ~6 straight perfect answers and
+# pushes the review interval past 21 days, so gating unlocks on it stranded
+# anyone who merely did *well*: their current concept wasn't due again for
+# weeks and the next one stayed locked, leaving "practise the same thing again"
+# as the only move. Passing a lesson is the gate instead; MASTERED still
+# unlocks, it's just no longer the only way through.
+UNLOCK_SCORE_THRESHOLD = 0.40
+UNLOCK_LOOKBACK_ATTEMPTS = 5  # one lesson's worth, so a bad start doesn't haunt a learner who improved
 
 
 def quality_from_answer(is_correct: bool | None, score: float | None) -> int:
@@ -113,6 +123,43 @@ def get_or_create_mastery(db: Session, user_id: uuid.UUID, concept_id: int) -> U
     return mastery
 
 
+def recent_average_score(db: Session, user_id: uuid.UUID, concept_id: int) -> float | None:
+    """Mean score over the learner's most recent attempts on a concept, or None
+    if they've never attempted it. This is the same number the lesson-complete
+    screen reports as accuracy, which is the point -- a learner told they scored
+    60% should not then be judged against some other, invisible figure."""
+    scores = (
+        db.execute(
+            select(Attempt.score)
+            .where(
+                Attempt.user_id == user_id,
+                Attempt.concept_id == concept_id,
+                Attempt.score.is_not(None),
+            )
+            .order_by(Attempt.id.desc())
+            .limit(UNLOCK_LOOKBACK_ATTEMPTS)
+        )
+        .scalars()
+        .all()
+    )
+    if not scores:
+        return None
+    return sum(scores) / len(scores)
+
+
+def _concept_passed(db: Session, user_id: uuid.UUID, concept_id: int) -> bool:
+    mastery = db.scalar(
+        select(UserConceptMastery).where(
+            UserConceptMastery.user_id == user_id, UserConceptMastery.concept_id == concept_id
+        )
+    )
+    if mastery is not None and mastery.status == MasteryStatus.MASTERED:
+        return True
+
+    average = recent_average_score(db, user_id, concept_id)
+    return average is not None and average > UNLOCK_SCORE_THRESHOLD
+
+
 def _prerequisites_met(db: Session, user_id: uuid.UUID, concept_id: int) -> bool:
     prereq_ids = [
         row[0]
@@ -125,17 +172,9 @@ def _prerequisites_met(db: Session, user_id: uuid.UUID, concept_id: int) -> bool
     if not prereq_ids:
         return True
 
-    mastered_ids = {
-        row[0]
-        for row in db.execute(
-            select(UserConceptMastery.concept_id).where(
-                UserConceptMastery.user_id == user_id,
-                UserConceptMastery.concept_id.in_(prereq_ids),
-                UserConceptMastery.status == MasteryStatus.MASTERED,
-            )
-        ).all()
-    }
-    return set(prereq_ids).issubset(mastered_ids)
+    # Prerequisite lists are one or two entries deep in this curriculum, so a
+    # per-concept check costs less than it looks.
+    return all(_concept_passed(db, user_id, prereq_id) for prereq_id in prereq_ids)
 
 
 def sync_unlocks(db: Session, user_id: uuid.UUID) -> list[Concept]:

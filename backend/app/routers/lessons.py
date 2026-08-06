@@ -31,6 +31,13 @@ def generate_lesson(
         srs.difficulty_for_mastery(mastery.mastery_score) if mastery.total_attempts > 0 else concept.difficulty_base
     )
 
-    lesson = lesson_service.generate_lesson_question(db, concept, difficulty, payload.question_type)
+    lesson = lesson_service.generate_lesson_question(
+        db,
+        concept,
+        difficulty,
+        payload.question_type,
+        language=payload.language,
+        exclude_lesson_ids=payload.exclude_lesson_ids,
+    )
     db.commit()
     return lesson_service.to_public(lesson)

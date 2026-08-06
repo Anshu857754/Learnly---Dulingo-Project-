@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -8,6 +9,10 @@ from app.schemas.rag import RagExplanation
 class AttemptRequest(BaseModel):
     lesson_id: int
     answer: str
+    # Language for feedback/explanations we write back. It does NOT constrain
+    # what the learner may write -- answers in Hinglish or Hindi are always
+    # accepted and graded on understanding alone.
+    language: Literal["en", "hinglish"] = "en"
 
 
 class MasteryOut(BaseModel):
