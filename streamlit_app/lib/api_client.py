@@ -9,8 +9,6 @@ per-browser-session state held in the Streamlit server process.
 
 from __future__ import annotations
 
-import os
-
 import requests
 import streamlit as st
 
@@ -18,21 +16,10 @@ import time
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
-def _setting(name: str, default: str) -> str:
-    """Read config from st.secrets first, then the environment.
-
-    Streamlit Community Cloud supplies config via secrets, not env vars, so
-    secrets take precedence; locally `.env`/the shell environment still works.
-    """
-    try:
-        value = st.secrets[name]
-    except Exception:
-        value = None
-    return str(value) if value else os.environ.get(name, default)
-
-
-API_BASE_URL = _setting("API_BASE_URL", "http://localhost:8000").rstrip("/")
-MAX_RETRIES = int(_setting("API_MAX_RETRIES", "3"))
+# Deployed FastAPI backend on Render. Not a secret -- it's a public URL, so
+# it lives here directly rather than in env vars or Streamlit secrets.
+API_BASE_URL = "https://learnly-dulingo-project.onrender.com"
+MAX_RETRIES = 3
 
 
 def _get_session() -> requests.Session:
