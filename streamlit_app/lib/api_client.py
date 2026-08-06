@@ -43,6 +43,21 @@ class ApiError(Exception):
         self.message = message
 
 
+def health_check(timeout: float = 4.0) -> tuple[bool, float | None]:
+    """Single fast probe of `/api/health`, returning (reachable, seconds).
+
+    Deliberately bypasses `api_request`: this backs a live status badge, so a
+    sleeping backend should report back in seconds rather than burn through
+    the retry/backoff ladder that user-initiated calls want.
+    """
+    start = time.monotonic()
+    try:
+        resp = requests.get(f"{API_BASE_URL}/api/health", timeout=timeout)
+    except requests.RequestException:
+        return False, None
+    return resp.ok, time.monotonic() - start
+
+
 def get_token() -> str | None:
     return st.session_state.get("token")
 

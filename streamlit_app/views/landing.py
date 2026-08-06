@@ -1,7 +1,32 @@
 import streamlit as st
 
 from lib.analytics import set_person_properties, track
-from lib.api_client import ApiError, api_request, set_token
+from lib.api_client import ApiError, api_request, health_check, set_token
+
+_PILL = (
+    "<div style='text-align:center;margin-bottom:1rem;'>"
+    "<span style='display:inline-block;padding:0.2rem 0.7rem;border-radius:999px;"
+    "font-size:0.78rem;background:{bg};color:{fg};'>{label}</span></div>"
+)
+
+
+@st.fragment(run_every="5s")
+def _render_backend_status() -> None:
+    """Live backend badge, polled on its own fragment clock.
+
+    The backend sleeps on Render's free tier and takes ~30-60s to wake, during
+    which a login just hangs with nothing on screen. Polling here both tells
+    the user what's happening and wakes the service, so by the time the badge
+    turns green a login will actually go through.
+    """
+    reachable, seconds = health_check()
+    if reachable and seconds is not None and seconds < 2.0:
+        style = {"bg": "#e7f7ec", "fg": "#136c34", "label": f"🟢 Backend live · {seconds * 1000:.0f} ms"}
+    elif reachable:
+        style = {"bg": "#fdf3e2", "fg": "#8a5a00", "label": f"🟡 Backend warming up · {seconds:.1f}s"}
+    else:
+        style = {"bg": "#fdf3e2", "fg": "#8a5a00", "label": "🟡 Backend waking up — this can take up to a minute"}
+    st.markdown(_PILL.format(**style), unsafe_allow_html=True)
 
 
 def render_landing() -> None:
@@ -11,6 +36,8 @@ def render_landing() -> None:
         "adaptive lessons, AI-graded answers, and grounded explanations.</p>",
         unsafe_allow_html=True,
     )
+
+    _render_backend_status()
 
     tab_signup, tab_login = st.tabs(["Sign up", "Log in"])
 
