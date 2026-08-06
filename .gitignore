@@ -11,3 +11,4 @@ archive_react_frontend/.env
 *.log
 .venv/
 .env
+.claude/
