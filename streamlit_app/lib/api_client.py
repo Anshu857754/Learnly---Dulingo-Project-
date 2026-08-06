@@ -18,8 +18,21 @@ import time
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
-API_BASE_URL = os.environ.get("API_BASE_URL", "http://localhost:8000")
-MAX_RETRIES = int(os.environ.get("API_MAX_RETRIES", "3"))
+def _setting(name: str, default: str) -> str:
+    """Read config from st.secrets first, then the environment.
+
+    Streamlit Community Cloud supplies config via secrets, not env vars, so
+    secrets take precedence; locally `.env`/the shell environment still works.
+    """
+    try:
+        value = st.secrets[name]
+    except Exception:
+        value = None
+    return str(value) if value else os.environ.get(name, default)
+
+
+API_BASE_URL = _setting("API_BASE_URL", "http://localhost:8000").rstrip("/")
+MAX_RETRIES = int(_setting("API_MAX_RETRIES", "3"))
 
 
 def _get_session() -> requests.Session:
