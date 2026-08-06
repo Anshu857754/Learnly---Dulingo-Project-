@@ -1,0 +1,13 @@
+**/__pycache__/
+**/*.pyc
+backend/.venv/
+backend/.env
+streamlit_app/.venv/
+streamlit_app/.env
+archive_react_frontend/node_modules/
+archive_react_frontend/dist/
+archive_react_frontend/.env
+.DS_Store
+*.log
+.venv/
+.env

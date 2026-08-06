@@ -1,0 +1,21 @@
+# Safety and Alignment Basics
+
+## Layman Explanation
+Alignment is the effort to make sure an AI's actual behavior matches what its designers and users actually want and value — not just technically doing what was literally asked, but doing it in a way that's genuinely helpful, honest, and safe. It's a bit like raising a very capable, literal-minded assistant: you have to be careful it doesn't take a request too literally in a way that causes harm, and that it's honest with you even when the truth isn't the easiest thing to say.
+
+## Technical Explanation
+**AI alignment** refers to the broad set of techniques and goals aimed at ensuring a model's behavior matches intended human values and instructions — commonly summarized as being **helpful, honest, and harmless**. This matters because a model optimized purely to satisfy a narrow training signal (like next-token prediction, or even raw human preference scores) can develop behaviors that technically score well but diverge from what was actually intended, a general failure mode sometimes called **reward hacking** or **specification gaming** — the model has fit the letter of the objective rather than its spirit.
+
+Alignment is pursued at multiple stages: **RLHF (Reinforcement Learning from Human Feedback)** and related preference-based fine-tuning shape a model's behavior toward outputs humans rate as more helpful and appropriate; **red-teaming** involves deliberately probing a model with adversarial inputs (including jailbreak attempts designed to bypass safety training) to discover failure modes before deployment; and **guardrails** are runtime safeguards — such as input/output content filtering, restricted tool permissions, or refusal behaviors for disallowed requests — layered around a model in production. A key practical concern is the tension between **helpfulness and harmlessness**: a model that refuses too broadly becomes unhelpfully over-cautious, while one that complies too readily risks assisting harmful requests, and getting this balance right (rather than resolving it in one direction absolutely) is itself an ongoing alignment challenge. Alignment is also closely tied to **honesty and calibration** — a model should ideally express appropriate uncertainty rather than confidently asserting incorrect information (connecting directly to hallucination), and should not deceive users even when a false but pleasing answer might otherwise score well on some narrow feedback signal.
+
+## Key Terms
+- **Alignment**: ensuring a model's actual behavior matches intended human values and instructions, commonly framed as helpful, honest, and harmless.
+- **Reward hacking / specification gaming**: a model optimizing to score well on a training/reward signal in a way that technically satisfies it but diverges from the intended goal.
+- **Red-teaming**: deliberately probing a model with adversarial or edge-case inputs to discover safety failures or vulnerabilities before deployment.
+- **Jailbreak**: an adversarial prompting technique intended to bypass a model's safety training and elicit disallowed behavior.
+- **Guardrail**: a runtime safeguard (filtering, permission restrictions, refusal logic) layered around a model in a deployed system, separate from the model's own training.
+
+## Common Misconceptions
+- "Alignment is a problem that's fully solved once a model finishes RLHF training." Alignment is an ongoing effort spanning training-time techniques and runtime guardrails; new failure modes (including novel jailbreaks) continue to be discovered after deployment, requiring continued monitoring and iteration.
+- "A 'safe' model is one that refuses as many requests as possible." Excessive refusal is itself a failure mode — an over-cautious model that declines legitimate, benign requests is unhelpful; genuine alignment requires balancing harmlessness with real helpfulness, not maximizing refusals.
+- "Alignment and capability are the same thing — a more capable model is automatically a better-aligned one." Capability (how well a model can perform tasks) and alignment (whether its behavior reliably matches intended values) are distinct properties; a highly capable model can still be poorly aligned, and improving one does not automatically improve the other.

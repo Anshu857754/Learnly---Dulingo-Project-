@@ -1,0 +1,21 @@
+# Hallucination and Grounding
+
+## Layman Explanation
+A hallucination is when an AI confidently states something false or made-up as if it were fact — like a student who, not knowing the answer on a test, writes something plausible-sounding rather than admitting "I don't know." Grounding is the fix: anchoring the AI's answers to real, verifiable source material, so it's checking its work against actual references instead of just generating whatever sounds fluent.
+
+## Technical Explanation
+**Hallucination** refers to a language model generating text that is fluent and plausible-sounding but factually incorrect, fabricated, or unsupported by any real source — for example, inventing a citation, a statistic, or an API method that doesn't exist. Hallucination is a direct consequence of how LLMs are trained and generate text: they are optimized to produce statistically plausible continuations of text, not to verify factual accuracy against ground truth, and they have no built-in mechanism to distinguish "I recall this confidently and correctly" from "this fits the pattern of what a plausible answer looks like but I actually don't know." This risk is heightened for long-tail facts (rare entities, precise numbers, niche technical details) that were sparsely represented in training data.
+
+**Grounding** is the general strategy of anchoring a model's outputs to verifiable external information rather than relying solely on its parametric (trained-in) knowledge — retrieval-augmented generation is the most common grounding technique, supplying relevant source text directly in the prompt so the model can be instructed to answer strictly from the provided context. Other complementary mitigation strategies include: instructing the model explicitly to say "I don't know" or decline to answer when it lacks sufficient grounding (reducing pressure to fabricate a plausible-sounding guess); requiring citations tied to specific retrieved passages, which both encourages grounded answers and lets a human or automated checker verify claims against the cited source; and using a separate verification/fact-checking pass, sometimes another LLM call, to cross-check generated claims against retrieved evidence before returning a final answer. No single technique eliminates hallucination entirely — it remains an active, unsolved research problem — so production systems typically combine several of these mitigations and treat hallucination risk as something to be managed and measured (e.g., via evaluation with human review or LLM-as-judge scoring) rather than assumed away.
+
+## Key Terms
+- **Hallucination**: fluent, plausible-sounding model output that is factually incorrect or fabricated, unsupported by real sources.
+- **Grounding**: anchoring a model's output to verifiable external information rather than relying solely on its trained-in knowledge.
+- **Parametric knowledge**: facts and patterns implicitly encoded in a model's trained weights, as opposed to information supplied externally at query time.
+- **Citation**: a reference tying a specific claim in a generated answer back to a specific source passage, enabling verification.
+- **Confidence calibration**: how well a model's expressed certainty about an answer matches its actual likelihood of being correct; poor calibration is a major contributor to convincing-sounding hallucinations.
+
+## Common Misconceptions
+- "Hallucination only happens with smaller or lower-quality models." Even the most capable, state-of-the-art LLMs hallucinate; larger models tend to hallucinate less often on average and can be better calibrated, but the failure mode is not eliminated at any current scale.
+- "If a model states something with confident, fluent language, it's more likely to be true." LLMs generate confident-sounding text regardless of whether the underlying claim is accurate, because fluency and factual correctness are not the same thing the model is directly optimizing — confident tone is not reliable evidence of correctness.
+- "Grounding a model with retrieved context makes hallucination impossible." Grounding substantially reduces hallucination risk but a model can still misinterpret, contradict, or ignore the supplied context, or blend it with unsupported parametric claims — verification and citation checking remain important safeguards.
